@@ -1,0 +1,20 @@
+name: Unpack site assets
+on:
+  push:
+    paths: ['assets.zip']
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip assets and commit
+        run: |
+          unzip -o assets.zip
+          rm assets.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add WebP images, woff2 fonts and share image" || exit 0
+          git push
