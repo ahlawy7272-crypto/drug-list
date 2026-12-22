@@ -234,12 +234,12 @@ let expPushed=false;
 async function openExp(card,fromHistory){
   const slug=card.dataset.slug, d=DRUGS[slug];
   if(!d) return;
+  if(!fromHistory){ try{history.pushState({drug:slug},'','?drug='+slug); expPushed=true;}catch(e){} }
   if(!d.cards){
     try{ const r=await fetch('data/'+slug+'.json'); d.cards=(await r.json()).cards; }
     catch(e){ alert('معرفناش نحمّل شرح الدوا، اتأكد من النت وجرّب تاني'); return; }
   }
   savedScroll=window.scrollY; inExp=true;
-  if(!fromHistory){ try{history.pushState({drug:slug},'','?drug='+slug); expPushed=true;}catch(e){} }
   const imgSrc=card.querySelector('img').src;
   let h='<button class="backbtn" id="expBack">› رجوع لـ'+esc(card.dataset.cat)+'</button><button class="sharebtn" id="expShare">مشاركة ⤴</button>';
   h+='<h1><span class="t1">'+esc(d.arabic)+'</span><span class="t2">'+esc(card.dataset.cat)+'</span><span class="t3 en">('+esc(d.brand)+' — '+esc(d.scientific)+')</span></h1>';
@@ -317,7 +317,8 @@ let saved=0; try{saved=+localStorage.getItem('drug-list-cat')||0}catch(e){}
 go(saved);
 (function(){
   const m=location.search.match(/[?&]drug=([a-z0-9-]+)/);
-  if(m){ const card=document.querySelector('.drug[data-slug="'+m[1]+'"]'); if(card) openExp(card,true); }
+  if(m){ const card=document.querySelector('.drug[data-slug="'+m[1]+'"]');
+    if(card){ try{history.replaceState({list:true},'',location.pathname); history.pushState({drug:m[1]},'','?drug='+m[1]); expPushed=true;}catch(e){} openExp(card,true); } }
 })();
 </script>
 </body>
