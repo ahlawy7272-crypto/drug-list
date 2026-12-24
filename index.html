@@ -53,7 +53,7 @@ bdi.en{white-space:nowrap}
 .drug h3{font-family:var(--font-head);font-size:16px;margin:10px 0 0;color:var(--txt)}
 .cap{font-size:11px;color:var(--mut);text-align:left;margin:2px 0 0;line-height:1.6}
 .expbadge{display:inline-block;margin-top:8px;font-size:12.5px;color:var(--gold);border:1.5px solid var(--gold);border-radius:999px;padding:2px 12px}
-.gbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));width:min(calc(100% - 22px),620px);z-index:150;border-radius:32px;padding:6px;background:linear-gradient(160deg,#0a4a4a,#003333);border:1px solid rgba(255,255,255,.26);box-shadow:var(--shadow-glass);overflow:hidden}
+.gbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));width:min(calc(100% - 22px),620px);z-index:150;border-radius:32px;padding:6px;background:linear-gradient(160deg,rgba(10,74,74,.72),rgba(0,51,51,.72));backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(255,255,255,.26);box-shadow:var(--shadow-glass);overflow:hidden}
 .gbar::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 90% at 20% -20%,rgba(255,255,255,.35),transparent 55%)}
 body.light .gbar{background:linear-gradient(160deg,rgba(255,255,255,.75) 0%,rgba(230,242,236,.5) 60%,rgba(214,232,224,.55) 100%);border-color:rgba(255,255,255,.95);box-shadow:0 12px 32px rgba(20,70,60,.25),inset 0 1.5px 0 #fff}
 .gscroll{display:flex;gap:6px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding:1px 4px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 34px,#000 calc(100% - 34px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 34px,#000 calc(100% - 34px),transparent 100%)}
@@ -384,7 +384,7 @@ async function openExp(card,fromHistory){
     if(navigator.share) navigator.share(data).catch(function(){});
     else if(navigator.clipboard) navigator.clipboard.writeText(url).then(function(){document.getElementById('expShare').textContent='اتنسخ اللينك ✓';});
   });
-  catView.hidden=true; expView.hidden=false; document.body.classList.add('in-exp');
+  catView.hidden=true; document.getElementById('casesView').hidden=true; document.getElementById('caseView').hidden=true; expView.hidden=false; document.body.classList.add('in-exp');
   gscroll.hidden=true; gscrollExp.hidden=false;
   const t3=expView.querySelector('.t3');
   let fs=14; t3.style.fontSize=fs+'px';
