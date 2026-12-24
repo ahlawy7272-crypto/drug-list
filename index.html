@@ -125,6 +125,26 @@ body.light #drawer{background:linear-gradient(170deg,#fffdf6,#eef3ec)}
 .dsoon{font-size:11.5px;color:var(--gold);border:1.5px solid var(--gold);border-radius:999px;padding:0 9px}
 .mainnav{display:flex;gap:6px;padding:1px 4px}
 .mainnav .gi{flex:1;text-align:center}
+.snav,.secbar{display:none!important}
+@media(min-width:640px) and (max-width:1023px){.w{max-width:860px}}
+@media(min-width:1024px){
+  body{padding-inline-start:348px;padding-bottom:60px}
+  .w{max-width:1120px}
+  .grid{grid-template-columns:repeat(4,1fr);gap:16px}
+  .drug .ph{height:190px}
+  .drug{transition:transform .15s,border-color .15s}
+  .drug:hover{transform:translateY(-3px);border-color:var(--gold)}
+  #drawerWrap,#drawerWrap[hidden]{display:block!important;position:fixed;inset:0 auto 0 0;width:320px;z-index:250}
+  #drawerBg{display:none}
+  #drawer{width:320px;box-shadow:none}
+  #burger{display:none}
+  .gbar{display:none}
+  body.in-exp .gbar{display:block}
+  .expcard{font-size:16px;padding:20px 24px}
+  #expView{max-width:880px;margin:0 auto}
+  h1 .t1{font-size:26px}
+}
+@media(min-width:1500px){.grid{grid-template-columns:repeat(5,1fr)}.w{max-width:1320px}}
 
 </style>
 </head>
@@ -311,7 +331,7 @@ async function openExp(card,fromHistory){
     if(navigator.share) navigator.share(data).catch(function(){});
     else if(navigator.clipboard) navigator.clipboard.writeText(url).then(function(){document.getElementById('expShare').textContent='اتنسخ اللينك ✓';});
   });
-  catView.hidden=true; expView.hidden=false;
+  catView.hidden=true; expView.hidden=false; document.body.classList.add('in-exp');
   gscroll.hidden=true; gscrollExp.hidden=false;
   const t3=expView.querySelector('.t3');
   let fs=14; t3.style.fontSize=fs+'px';
@@ -332,7 +352,7 @@ function setExpChip(k){
 function closeExp(){
   inExp=false;
   if(spy){spy.disconnect();spy=null;}
-  expView.hidden=true; expView.innerHTML='';
+  expView.hidden=true; expView.innerHTML=''; document.body.classList.remove('in-exp');
   catView.hidden=false;
   gscroll.hidden=false; gscrollExp.hidden=true;
   if(favMode){showFav();}else if(searching){applySearch();}else{go(cur,true);}
