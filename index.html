@@ -231,6 +231,20 @@ const expChips=[...document.querySelectorAll('.expchip')];
 const catView=document.getElementById('catView');
 const expView=document.getElementById('expView');
 let cur=0, inExp=false, savedScroll=0, spy=null, viewMode='cats';
+let restoring=false;
+function urlFor(st){
+  if(st.view==='drug')return '?drug='+st.slug;
+  if(st.view==='case')return '?case='+st.n;
+  if(st.view==='cat')return '?cat='+st.i;
+  if(st.view==='cases')return '?view=cases';
+  if(st.view==='fav')return '?view=fav';
+  if(st.view==='search')return '?q='+encodeURIComponent(st.q||'');
+  return location.pathname;
+}
+function pushView(st,replace){
+  if(restoring)return;
+  try{ if(replace)history.replaceState(st,'',urlFor(st)); else history.pushState(st,'',urlFor(st)); }catch(e){}
+}
 function centreChip(bar,it){bar.scrollTo({left:it.offsetLeft-bar.clientWidth/2+it.offsetWidth/2,behavior:'smooth'});}
 function showCats(){
   viewMode='cats'; exitFav();
@@ -238,7 +252,7 @@ function showCats(){
   if(searching){searchInput.value='';searching=false;searchClear.hidden=true;searchInfo.hidden=true;cats.forEach(c=>c.querySelectorAll('.drug').forEach(card=>card.hidden=false));}
   cats.forEach(c=>c.hidden=true);
   document.getElementById('catCards').hidden=false;
-  setMain('home'); window.scrollTo({top:0,behavior:'smooth'});
+  setMain('home'); window.scrollTo({top:0,behavior:'smooth'}); pushView({view:'home'});
 }
 function go(i,instant){
   viewMode='cat'; document.getElementById('casesView').hidden=true; document.getElementById('caseView').hidden=true; inCase=false;
@@ -252,12 +266,12 @@ function go(i,instant){
   document.getElementById('prev').disabled=cur===0;
   document.getElementById('next').disabled=cur===cats.length-1;
   window.scrollTo({top:0,behavior:instant?'auto':'smooth'});
-  try{localStorage.setItem('drug-list-cat',cur)}catch(e){}
+  try{localStorage.setItem('drug-list-cat',cur)}catch(e){} if(!instant)pushView({view:'cat',i:cur});
 }
 chips.forEach(c=>c.addEventListener('click',function(){
   const act=c.dataset.act;
   if(act==='menu'){openDrawer();return;}
-  if(act==='search'){if(inExp)closeExp();exitFav();window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>searchInput.focus(),350);setMain('search');return;}
+  if(act==='search'){if(inExp)closeExp();exitFav();window.scrollTo({top:0,behavior:'smooth'});pushView({view:'search',q:searchInput.value.trim()});setTimeout(()=>searchInput.focus(),350);setMain('search');return;}
   if(act==='fav'){if(inExp)closeExp();showFav();return;}
   navHome();
 }));
@@ -311,6 +325,7 @@ function applySearch(){
   });
   setMain('search');
   searchInfo.hidden=false;
+  pushView({view:'search',q:searchInput.value.trim()},true);
   searchInfo.textContent=n?('نتائج البحث: '+n+' دوا — اضغط على أي دوا لفتح شرحه'):('مفيش دوا مطابق لـ«'+searchInput.value.trim()+'» — جرّب اسم تاني أو المادة الفعالة');
 }
 function exitSearch(){
@@ -339,7 +354,7 @@ let expPushed=false;
 async function openExp(card,fromHistory){
   const slug=card.dataset.slug, d=DRUGS[slug];
   if(!d) return;
-  if(!fromHistory){ try{history.pushState({drug:slug},'','?drug='+slug); expPushed=true;}catch(e){} }
+  if(!fromHistory){ try{pushView({view:'drug',slug:slug}); expPushed=true;}catch(e){} }
   if(!d.cards){
     try{ const r=await fetch('data/'+slug+'.json'); d.cards=(await r.json()).cards; }
     catch(e){ alert('معرفناش نحمّل شرح الدوا، اتأكد من النت وجرّب تاني'); return; }
@@ -443,6 +458,7 @@ function showCases(){
   caseView.hidden=true; inCase=false;
   casesView.hidden=false; catView.hidden=false;
   renderCases(document.getElementById('caseSearch').value);
+  pushView({view:'cases'});
   setMain('home'); window.scrollTo({top:0,behavior:'smooth'});
 }
 async function openCase(n,fromHistory){
@@ -452,7 +468,7 @@ async function openCase(n,fromHistory){
     try{const r=await fetch('data/case-'+n+'.json'); full=await r.json();}
     catch(e){alert('معرفناش نحمّل الحالة، اتأكد من النت وجرّب تاني');return;}
   }
-  if(!fromHistory){try{history.pushState({case:n},'','?case='+n);}catch(e){}}
+  if(!fromHistory)pushView({view:'case',n:n});
   if(inExp){expView.hidden=true;document.body.classList.remove('in-exp');gscroll.hidden=false;gscrollExp.hidden=true;inExp=false;if(spy){spy.disconnect();spy=null;}}
   curCase=n; inCase=true; viewMode='case';
   catView.hidden=true; casesView.hidden=true;
@@ -490,7 +506,7 @@ function showFav(){
   cats.forEach(function(c){let any=false;c.querySelectorAll('.drug').forEach(function(card){let hit=favs.includes(card.dataset.slug);if(hit&&seen.has(card.dataset.slug))hit=false;if(hit)seen.add(card.dataset.slug);card.hidden=!hit;if(hit){any=true;n++;}});c.hidden=!any;});
   searchInfo.hidden=false;
   searchInfo.textContent=n?('المفضلة: '+n+' دوا — دوس النجمة على أي كارت عشان تضيف أو تشيل'):'لسه مفيش مفضلة — دوس النجمة ☆ على أي دوا عشان يظهر هنا';
-  setMain('fav'); window.scrollTo({top:0,behavior:'smooth'});
+  setMain('fav'); window.scrollTo({top:0,behavior:'smooth'}); pushView({view:'fav'});
 }
 function exitFav(){if(!favMode)return;favMode=false;document.getElementById('snav').hidden=false;document.getElementById('secbar').hidden=false;searchInfo.hidden=true;cats.forEach(c=>c.querySelectorAll('.drug').forEach(card=>card.hidden=false));}
 function renderRecent(){
@@ -527,17 +543,35 @@ expChips.forEach(function(c){
     setExpChip(c.dataset.k);
   });
 });
-window.addEventListener('popstate',function(e){
-  if(inExp){ expPushed=false; closeExp(); }
-  else if(inCase){ closeCase(); }
-});
-showCats();
+function parseUrl(){
+  const q=new URLSearchParams(location.search);
+  if(q.get('drug'))return {view:'drug',slug:q.get('drug')};
+  if(q.get('case'))return {view:'case',n:+q.get('case')};
+  if(q.get('cat')!==null)return {view:'cat',i:+q.get('cat')};
+  if(q.get('view')==='cases')return {view:'cases'};
+  if(q.get('view')==='fav')return {view:'fav'};
+  if(q.get('q'))return {view:'search',q:q.get('q')};
+  return {view:'home'};
+}
+function restore(st){
+  restoring=true;
+  try{
+    if(inExp){inExp=false;expView.hidden=true;expView.innerHTML='';document.body.classList.remove('in-exp');gscroll.hidden=false;gscrollExp.hidden=true;if(spy){spy.disconnect();spy=null;}}
+    if(st.view==='drug'){const card=document.querySelector('.drug[data-slug="'+st.slug+'"]');if(card){expPushed=true;openExp(card,true);}else showCats();}
+    else if(st.view==='case'){openCase(st.n,true);}
+    else if(st.view==='cat'){catView.hidden=false;go(st.i,true);}
+    else if(st.view==='cases'){catView.hidden=false;showCases();}
+    else if(st.view==='fav'){catView.hidden=false;showFav();}
+    else if(st.view==='search'){catView.hidden=false;searchInput.value=st.q||'';applySearch();}
+    else{catView.hidden=false;showCats();}
+  }finally{restoring=false;}
+}
+window.addEventListener('popstate',function(e){restore(e.state&&e.state.view?e.state:parseUrl());});
 (function(){
-  const cm=location.search.match(/[?&]case=(\d+)/);
-  if(cm){ try{history.replaceState({list:true},'',location.pathname); history.pushState({case:+cm[1]},'','?case='+cm[1]);}catch(e){} openCase(+cm[1],true); return; }
-  const m=location.search.match(/[?&]drug=([a-z0-9-]+)/);
-  if(m){ const card=document.querySelector('.drug[data-slug="'+m[1]+'"]');
-    if(card){ try{history.replaceState({list:true},'',location.pathname); history.pushState({drug:m[1]},'','?drug='+m[1]); expPushed=true;}catch(e){} openExp(card,true); } }
+  const st=parseUrl();
+  if(st.view==='home'){try{history.replaceState(st,'',location.pathname);}catch(e){} restoring=true;showCats();restoring=false;return;}
+  try{history.replaceState({view:'home'},'',location.pathname);history.pushState(st,'',urlFor(st));}catch(e){}
+  restore(st);
 })();
 </script>
 </body>
