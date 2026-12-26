@@ -1655,67 +1655,52 @@ window.addEventListener('popstate',function(e){restore(e.state&&e.state.view?e.s
 </script>
 <script>
 (function(){
-  var BUILD='1a63cd452b98', shown=false, reg=null, reloading=false;
-  function dismissed(v){try{return sessionStorage.getItem('upd-dismissed')===v;}catch(e){return false;}}
-  function show(newVer){
-    if(shown||dismissed(newVer||'x'))return; shown=true;
-    var bar=document.createElement('div');
-    bar.id='upd-bar';
-    bar.setAttribute('role','alert');
-    bar.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9999;max-width:560px;margin:0 auto;background:#0a4444;color:#f4f1e6;border:1.5px solid #dfa84e;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 14px 40px rgba(0,0,0,.45);font-family:inherit';
-    bar.innerHTML='<span style="flex:1;font-size:15px">🔔 فيه تحديث جديد للموقع</span>'
-      +'<button type="button" id="upd-go" style="font-family:inherit;font-size:15px;font-weight:700;background:#dfa84e;color:#003333;border:0;border-radius:999px;padding:9px 20px;cursor:pointer;min-height:44px">تحديث</button>'
-      +'<button type="button" id="upd-x" aria-label="إغلاق" style="font-family:inherit;font-size:16px;background:transparent;color:#b9c9c0;border:0;cursor:pointer;min-width:44px;min-height:44px">✕</button>';
-    document.body.appendChild(bar);
-    document.getElementById('upd-x').onclick=function(){
-      try{sessionStorage.setItem('upd-dismissed',newVer||'x');}catch(e){}
-      bar.remove(); shown=false;
-    };
-    document.getElementById('upd-go').onclick=function(){
-      this.textContent='بيحدّث…'; this.disabled=true;
-      function activate(){
-        if(reg&&reg.waiting){reg.waiting.postMessage({type:'SKIP_WAITING'});return true;}
-        return false;
-      }
-      if(activate())return;
-      var tries=0;
-      var iv=setInterval(function(){
-        tries++;
-        if(activate()||tries>10){clearInterval(iv);if(tries>10)location.reload();}
-      },500);
-      if(reg)reg.update().catch(function(){});
-    };
+  // Auto-update: new SW activates itself; page reloads once on takeover.
+  // Version mismatch forces an update check + one cache-busting reload.
+  var BUILD='0e380684fc24', reg=null, reloading=false;
+  var hadController=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
+  function reloadOnce(){
+    if(reloading)return; reloading=true; location.reload();
   }
   function checkVersion(){
-    fetch('version.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;})
-      .then(function(v){if(v&&v.version&&v.version!==BUILD)show(v.version);})
-      .catch(function(){});
+    fetch('version.json?t='+Date.now(),{cache:'no-store'})
+      .then(function(r){return r.ok?r.json():null;})
+      .then(function(v){
+        if(!v||!v.version||v.version===BUILD)return;
+        var key='upd-reloaded-'+v.version, done=false;
+        try{done=sessionStorage.getItem(key)==='1';}catch(e){}
+        if(reg)reg.update().catch(function(){});
+        if(done)return;
+        try{sessionStorage.setItem(key,'1');}catch(e){}
+        // give the new worker a moment to install/activate (it skipWaiting
+        // itself, controllerchange reloads); fallback hard reload with
+        // cache-bust so a stuck old shell can never pin the user
+        setTimeout(function(){
+          if(reloading)return;
+          var u=new URL(location.href); u.searchParams.set('v',v.version.slice(0,8));
+          location.replace(u.toString());
+        },4000);
+      }).catch(function(){});
   }
+  function poke(){ if(reg)reg.update().catch(function(){}); checkVersion(); }
   if('serviceWorker' in navigator){
     navigator.serviceWorker.addEventListener('controllerchange',function(){
-      if(reloading)return; reloading=true; location.reload();
+      if(hadController)reloadOnce(); hadController=true;
     });
     window.addEventListener('load',function(){
-      navigator.serviceWorker.register('sw.js').then(function(r){
-        reg=r;
-        if(r.waiting&&navigator.serviceWorker.controller)show('waiting');
-        r.addEventListener('updatefound',function(){
-          var nw=r.installing; if(!nw)return;
-          nw.addEventListener('statechange',function(){
-            if(nw.state==='installed'&&navigator.serviceWorker.controller)show('waiting');
-          });
-        });
-        r.update().catch(function(){});
-        setInterval(function(){r.update().catch(function(){});checkVersion();},3600000);
-      }).catch(function(){});
-      checkVersion();
+      navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})
+        .then(function(r){
+          reg=r; poke();
+          setInterval(poke,300000);
+        }).catch(function(){ checkVersion(); });
     });
     document.addEventListener('visibilitychange',function(){
-      if(document.visibilityState==='visible'){
-        if(reg)reg.update().catch(function(){});
-        checkVersion();
-      }
+      if(document.visibilityState==='visible')poke();
     });
+    window.addEventListener('focus',poke);
+    window.addEventListener('online',poke);
+  } else {
+    window.addEventListener('load',checkVersion);
   }
 })();
 </script>
