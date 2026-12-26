@@ -725,7 +725,7 @@ window.addEventListener('popstate',function(e){restore(e.state&&e.state.view?e.s
 </script>
 <script>
 (function(){
-  var BUILD='54fdeaaa4e8d', shown=false, reg=null, reloading=false;
+  var BUILD='36d7ff04123e', shown=false, reg=null, reloading=false;
   function dismissed(v){try{return sessionStorage.getItem('upd-dismissed')===v;}catch(e){return false;}}
   function show(newVer){
     if(shown||dismissed(newVer||'x'))return; shown=true;
