@@ -738,7 +738,7 @@ function showTipCat(cat,fromHistory,state){
   tipCatView.hidden=false;
   document.getElementById('tipCatBack').addEventListener('click',function(){history.back();});
   tipCatView.querySelectorAll('.tiprow').forEach(function(el){el.addEventListener('click',function(){openTip(el.dataset.tip);});});
-  loadTipImages(function(){if(viewMode==='tipcat'&&tipCat===cat)showTipCat(cat,true,{scroll:window.scrollY});});
+  if(!tipImagesLoaded)loadTipImages(function(){if(viewMode==='tipcat'&&tipCat===cat)showTipCat(cat,true,{scroll:window.scrollY});});
   if(!fromHistory)pushView({view:'tipcat',cat:cat});
   setMain('home');
   window.scrollTo({top:(state&&state.scroll)||0,behavior:fromHistory?'auto':'smooth'});
@@ -876,7 +876,7 @@ function showProcCat(cat,fromHistory,state){
   procCatView.hidden=false;
   document.getElementById('procCatBack').addEventListener('click',function(){history.back();});
   procCatView.querySelectorAll('.tiprow').forEach(function(el){el.addEventListener('click',function(){openProc(el.dataset.proc);});});
-  loadProcImages(function(){if(viewMode==='proccat'&&procCat===cat)showProcCat(cat,true,{scroll:window.scrollY});});
+  if(!procImagesLoaded)loadProcImages(function(){if(viewMode==='proccat'&&procCat===cat)showProcCat(cat,true,{scroll:window.scrollY});});
   if(!fromHistory)pushView({view:'proccat',cat:cat});
   setMain('home');
   window.scrollTo({top:(state&&state.scroll)||0,behavior:fromHistory?'auto':'smooth'});
@@ -1657,7 +1657,7 @@ window.addEventListener('popstate',function(e){restore(e.state&&e.state.view?e.s
 (function(){
   // Auto-update: new SW activates itself; page reloads once on takeover.
   // Version mismatch forces an update check + one cache-busting reload.
-  var BUILD='0e380684fc24', reg=null, reloading=false;
+  var BUILD='47e4c44dba87', reg=null, reloading=false;
   var hadController=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
   function reloadOnce(){
     if(reloading)return; reloading=true; location.reload();
